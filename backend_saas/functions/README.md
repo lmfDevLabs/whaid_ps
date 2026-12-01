@@ -92,6 +92,36 @@ Este comando cambia permisos reales; ejecútalo solo para la cuenta que debe pub
 
 Para retirar el permiso, conserva los otros claims, elimina `blogPublisher` mediante Admin SDK y ejecuta `revokeRefreshTokens(uid)`; así los tokens anteriores también serán rechazados. [Claims de Firebase](https://firebase.google.com/docs/auth/admin/custom-claims) y [revocación de sesiones](https://firebase.google.com/docs/auth/admin/manage-sessions).
 
+### Obtener tokens con la sesión administrativa de Firebase CLI
+
+Para este flujo administrativo no necesitas habilitar Email/Password ni Google como proveedores de la aplicación. La sesión de `firebase login` permite al Admin SDK firmar un **custom token**, que se intercambia por el **ID token** aceptado por el POST. El custom token nunca se envía al endpoint del blog.
+
+La identidad dedicada es `blog-publisher-carlos-talero` y debe existir en Authentication con `blogPublisher: true`. No tiene contraseña. El permiso editorial permanece en la cuenta; el ID token caduca y se genera de nuevo para cada sesión. Deshabilitar la cuenta o revocar sus sesiones bloquea sus tokens en la API.
+
+Desde `backend_saas/functions`, con Node 22 y Firebase CLI instalado/iniciado como un administrador del proyecto:
+
+```bash
+npm run --silent blog:token
+```
+
+El comando imprime **solo el ID token en stdout**; los mensajes operativos van a stderr. En macOS puedes copiarlo para Postman sin guardarlo en un archivo:
+
+```bash
+npm run --silent blog:token | pbcopy
+```
+
+En Postman usa Authorization → Bearer Token. Si usas la colección incluida, omite la solicitud de login Email/Password y pega el token en la variable `idToken`; luego ejecuta las solicitudes de publicación/consulta. Para cURL puedes capturarlo como variable local:
+
+```bash
+FIREBASE_ID_TOKEN="$(npm run --silent blog:token)"
+```
+
+Después usa el ejemplo de publicación con tu JSON. Evita compartir la salida o guardarla en archivos versionados.
+
+El helper usa la sesión principal guardada por Firebase CLI, consulta la identidad editora y agrega temporalmente `roles/iam.serviceAccountTokenCreator` a ese administrador **solo en la cuenta de servicio de Firebase**. Lo retira en `finally` antes de imprimir el token; preserva cualquier asignación preexistente. Requiere permisos administrativos para leer/escribir esa política IAM. La propagación puede tardar varios minutos. No inicializa Authentication, no crea usuarios ni modifica claims durante usos posteriores. No cambia código desplegado.
+
+La integración lee la configuración local y el cliente OAuth de Firebase CLI, que pueden variar entre versiones. `FIREBASE_CLI_PATH` permite indicar otra instalación. Un error de firma o retirada del permiso termina el comando con error, sin imprimir el token. SIGINT/SIGTERM solicitan una salida ordenada para retirar el permiso; una terminación forzada del proceso no permite ejecutar la limpieza.
+
 ### 2. Obtener el token en Postman
 
 Importa `examples/blog-publishing.postman_collection.json`. Configura `firebaseApiKey`, `email` y `password` como valores locales privados o mediante Postman Vault. Ejecuta **1. Iniciar sesión**: llama a `accounts:signInWithPassword` y guarda el `idToken` en la colección. El token expira según `expiresIn` (habitualmente 3600 segundos); vuelve a iniciar sesión cuando expire. No compartas ni exportes credenciales ni tokens. [API REST de Firebase Auth](https://firebase.google.com/docs/reference/rest/auth).
@@ -143,7 +173,7 @@ El cuerpo debe ser JSON y no superar **256 KB**. Los campos desconocidos se rech
 | `503` | No se pudo verificar la autenticación por un problema del servicio/configuración. |
 | `500` | Fallo interno al guardar el artículo. |
 
-No hace falta añadir un secreto compartido ni modificar las reglas de Firestore. Esta rama no crea usuarios, no asigna permisos reales ni despliega Functions. Para habilitarla en producción quedan pendientes esos pasos y la prueba de publicación real.
+No hace falta añadir un secreto compartido ni modificar las reglas de Firestore. El endpoint no crea usuarios ni asigna permisos: esos pasos administrativos se realizan aparte. El helper de tokens presupone que la identidad editora y Authentication ya están configurados. Desplegar Functions sigue siendo una acción separada de obtener un token.
 
 ## Verificación automatizada
 
