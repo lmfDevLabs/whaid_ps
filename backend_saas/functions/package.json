@@ -8,7 +8,9 @@
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "blog:token": "node scripts/blog-token.js",
+    "test:blog:integration": "node --test test/blog-publishing.integration.js"
   },
   "engines": {
     "node": "22"

@@ -7,15 +7,16 @@ import demoRoutes from "./routes/demo.routes.js";
 const app = express();
 
 app.use(cors({origin: true}));
+// Authenticate blog writes before parsing their larger article bodies.
+app.use("/blog", blogRoutes);
+app.use("/api/blog", blogRoutes);
 app.use(express.json({limit: "12kb", strict: true}));
 
 // Firebase Functions strips the function name (`api`) from the request path in
 // deployed URLs, so expose both the deployed paths (`/health`, `/blog`) and
 // the full Express paths (`/api/health`, `/api/blog`) used by local tooling.
 app.use("/health", healthRoutes);
-app.use("/blog", blogRoutes);
 app.use("/api/health", healthRoutes);
-app.use("/api/blog", blogRoutes);
 app.use("/demo", demoRoutes);
 app.use("/api/demo", demoRoutes);
 

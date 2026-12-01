@@ -25,7 +25,7 @@ module.exports = {
       rules: {},
     },
     {
-      files: ["src/controllers/demo.controller.js", "src/routes/demo.routes.js", "src/services/*.service.js", "src/validation/demo.schema.js", "test/*.test.js"],
+      files: ["src/controllers/demo.controller.js", "src/routes/demo.routes.js", "src/services/*.service.js", "src/validation/*.js", "src/middleware/*.js", "src/controllers/blog.controller.js", "test/*.test.js", "test/*.integration.js", "scripts/*.js"],
       rules: {
         "max-len": "off",
         "require-jsdoc": "off",

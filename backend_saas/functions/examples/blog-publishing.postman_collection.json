@@ -1,0 +1,110 @@
+{
+  "info": {
+    "name": "Whaid — Publicar blog",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Configura primero el custom claim blogPublisher. Usa variables locales o Vault para las credenciales. La segunda solicitud publica inmediatamente."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5001/whaid-public-site-dd23f/us-central1/api",
+      "type": "string"
+    },
+    {
+      "key": "firebaseApiKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Iniciar sesión (Email/Password)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={{firebaseApiKey}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"returnSecureToken\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Inicio de sesión correcto\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"idToken\", pm.response.json().idToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Publicar artículo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/blog/posts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Cómo automatizar un proceso con IA\",\n  \"slug\": \"como-automatizar-un-proceso-con-ia\",\n  \"excerpt\": \"Una guía práctica para comenzar.\",\n  \"content\": \"# Una guía práctica\\n\\nEste es el contenido del artículo en **Markdown**.\\n\",\n  \"author\": \"Whaid\",\n  \"cover_image_url\": null,\n  \"avatar_author\": null,\n  \"role_author\": \"Equipo Whaid\",\n  \"tags\": [\n    \"IA\",\n    \"Automatización\"\n  ],\n  \"images\": [],\n  \"video_url\": null,\n  \"keyshot\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{idToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Consultar artículo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/blog/posts/como-automatizar-un-proceso-con-ia"
+      }
+    }
+  ]
+}

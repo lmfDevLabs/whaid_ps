@@ -1,5 +1,5 @@
 import {initializeApp, getApps} from "firebase-admin/app";
-import {getFirestore} from "firebase-admin/firestore";
+import {getFirestore, Timestamp} from "firebase-admin/firestore";
 import {timestampToIsoString} from "../utils/timestamps.js";
 import {normalizeBlogTags} from "../utils/blog-tags.js";
 
@@ -109,5 +109,33 @@ export const getPublishedPostBySlug = async (slug) => {
     return null;
   }
 
+  return mapPostDetail(doc);
+};
+
+// Using the slug as ID makes concurrent POST retries contend on one document.
+// Also query existing manually-created documents, whose IDs may be unrelated.
+export const createPublishedPost = async (data, publisherUid, firestore = db) => {
+  const collection = firestore.collection(BLOG_POSTS_COLLECTION);
+  const ref = collection.doc(data.slug);
+  await firestore.runTransaction(async (transaction) => {
+    const existing = await transaction.get(ref);
+    const sameSlug = await transaction.get(
+        collection.where("slug", "==", data.slug).limit(1),
+    );
+    if (existing.exists || !sameSlug.empty) {
+      const error = new Error("A post with this slug already exists");
+      error.code = "BLOG_SLUG_EXISTS";
+      throw error;
+    }
+    const now = Timestamp.now();
+    transaction.create(ref, {
+      ...data,
+      published_at: data.published_at ? Timestamp.fromDate(data.published_at) : now,
+      created_at: now,
+      updated_at: now,
+      created_by: publisherUid,
+    });
+  });
+  const doc = await ref.get();
   return mapPostDetail(doc);
 };
